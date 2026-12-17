@@ -111,3 +111,28 @@ mountModulesCatalog({
 - **Filter & Reset:** Die drei Filter sind beliebig kombinierbar; eine Filteränderung oder ein Reset schließt eine aktuell geöffnete Detailansicht. Der Reset-Button ist automatisch deaktiviert (`disabled`), solange kein Filter aktiv ist.
 - **Empty State:** Liefern die Filter keine Treffer, wird `#demo-catalog-table-wrap` über `hidden` ausgeblendet und stattdessen `#demo-catalog-empty` angezeigt.
 - **Tastaturbedienbare Zeilen:** Jede Modulzeile trägt `tabIndex = 0`, `role="button"`, `aria-expanded` und reagiert auf Klick sowie `Enter` und `Space`. Beim Zuklappen per Tastatur oder `✕`-Button wird der Fokus zurück auf die zugehörige Modulzeile gesetzt.
+
+---
+
+## 5. Architektur-Abschnitt pflegen (`#architektur`)
+
+Der Abschnitt `#architektur` (`US-72`) besteht aus vier Teilen: einem Inline-SVG-Architekturdiagramm, vier Kennzahl-Karten, vier Tech-Stack-Karten und einer Link-Leiste zu den GitHub-Repositories.
+
+> **Wartungshinweis:** Bei größeren Änderungen an der Architektur oder am Tech-Stack im Hauptprojekt (`projekt-frontend`, `projekt-backend`) müssen das Inline-SVG und die Kennzahlen synchron gehalten werden. Sonst zeigt die Website veraltete Angaben.
+
+| Teil | Stelle in `index.html` | Quelle der Angaben | Prüfen bei |
+| --- | --- | --- | --- |
+| Architekturdiagramm | `<svg class="arch-svg">` | `docs/architektur.mmd` im Backend-Repository | neuen oder entfernten Schichten, Services oder Rollen |
+| Kennzahl „Datenbank-Tabellen" | `.kpi-grid`, erste Karte | `CREATE TABLE` in `src/main/resources/db/migration` (Backend) | neuer Flyway-Migration mit einer Tabelle |
+| Kennzahl „JaCoCo-Coverage" | `.kpi-grid`, zweite Karte | Regel `check-coverage` (`minimum`) in der `pom.xml` des Backends | geändertem Schwellenwert |
+| Kennzahlen „OpenAPI / Swagger" und „GitHub Actions" | `.kpi-grid`, dritte und vierte Karte | springdoc-Abhängigkeit in der `pom.xml`, Ordner `.github/workflows` | Wegfall oder Wechsel des Werkzeugs |
+| Tech-Stack-Karten | `.stack-grid` | `package.json` (Frontend), `pom.xml` (Backend) | größeren Versionssprüngen (Angular, Spring Boot, Java, PostgreSQL) |
+| Link-Leiste | `#repo-leiste` | Repository-URLs der GitHub-Organisation | Umbenennung oder Verschiebung eines Repositories |
+
+### Vorgehen bei einer Änderung
+
+1. Angabe in der zugehörigen Quelle prüfen (siehe Tabelle).
+2. Wert oder Text in `index.html` anpassen.
+3. Das Datum im Kommentar „Stand ..." über dem Block aktualisieren (Kennzahlen und Tech-Stack).
+4. Beim Diagramm: Die Knoten und Linien sind im SVG mit festen Koordinaten (`viewBox="0 0 1235 420"`) gesetzt. Neue Knoten erhalten die Klassen `arch-knoten` und eine Farbklasse (`arch-knoten-rolle`, `-frontend`, `-backend`, `-db`). Die Beschreibung im `<desc>` muss zum Diagramm passen.
+5. Seite lokal mit `python3 -m http.server 8081` ansehen und die Links der Link-Leiste prüfen.
