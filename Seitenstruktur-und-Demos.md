@@ -1,0 +1,113 @@
+# Seitenstruktur und interaktive Demos
+
+Diese Seite dokumentiert die Struktur der statischen Projektwebsite (`index.html`, `styles.css`, `script.js`) sowie die zentralen wiederverwendbaren Demo-Bausteine.
+
+## 1. Seitenstruktur (`index.html`)
+
+Die Website folgt einem klaren One-Page-Aufbau ohne Build-Schritt und ohne externe CDN-Abhängigkeiten:
+
+| Abschnitt | Anker-ID | Inhalt / Story |
+| --- | --- | --- |
+| Hero | – | Projektüberblick & kompakte App-Vorschau (`US-66`) |
+| Idee | `#idee` | Ausgangssituation vs. Lösung & interaktive 6-Semester-Studienplan-Miniatur (`US-67`) |
+| Funktionen | `#funktionen` | Rollengetrennte Übersicht für Studierende & Lehrende (`US-68`) |
+| Einblicke | `#einblicke` | Tab-Navigation über 4 zentrale App-Ansichten (`US-69`, `US-70`, `US-71`) |
+| Architektur | `#architektur` | Systemarchitektur, Kennzahlen & Tech-Stack (`US-72`) |
+| Verlauf | `#verlauf` | Scrum-Timeline über alle Sprints (`US-73`) |
+| Team | `#team` | Team-Karten & Hochschulkontext (`US-73`) |
+
+---
+
+## 2. Barrierefreie Tab-Navigation (`#einblicke`)
+
+Im Abschnitt `#einblicke` (*„Ansichten des HTW Studyplanners“*) stehen vier umschaltbare Tabs nach dem WAI-ARIA Tabs Pattern zur Verfügung:
+
+1. **Modulkatalog** (`#tab-katalog` → `#panel-katalog`, aktiv in `US-69`)
+2. **Mein Studienplan** (`#tab-plan` → `#panel-plan`, Platzhalter für `US-70`)
+3. **Meine Leistungen** (`#tab-fortschritt` → `#panel-fortschritt`, Platzhalter für `US-70`)
+4. **Lehrenden-Dashboard** (`#tab-statistik` → `#panel-statistik`, Platzhalter für `US-71`)
+
+### Technische Umsetzung (`initShowcaseTabs()` in `script.js`)
+
+- **Semantik & ARIA-Attribute:**
+  - Tab-Leiste mit `role="tablist"` und `aria-label="Ansichten der Anwendung"`
+  - Tab-Buttons (`.showcase-tab`) mit `role="tab"`, `aria-selected="true" | "false"`, `aria-controls="<panel-id>"` und Roving-Tabindex (`tabindex="0"` für den aktiven Tab, `tabindex="-1"` für inaktive Tabs)
+  - Ziel-Panels (`.showcase-panel`) mit `role="tabpanel"`, `aria-labelledby="<tab-id>"` sowie dem nativen `hidden`-Attribut für ausgeblendete Panels
+- **Tastatursteuerung:**
+  - `ArrowRight`: wechselt zum nächsten Tab (mit Wrap-around zum ersten Tab) und fokussiert ihn
+  - `ArrowLeft`: wechselt zum vorherigen Tab (mit Wrap-around zum letzten Tab) und fokussiert ihn
+  - `Home`: springt zum ersten Tab (`Modulkatalog`)
+  - `End`: springt zum letzten Tab (`Lehrenden-Dashboard`)
+
+---
+
+## 3. Zentrale StuPO-2024-Datenbasis (`MODULES` & `MODULE_MAP`)
+
+In `script.js` definiert das zentrale Array `MODULES` eine repräsentative Demo-Auswahl von **12 aus allen 32 Modulen** der **FIW-StuPO 2024** (`B11`, `B13`, `B21`, `B24`, `B31`, `B32`, `B33`, `B34`, `B41`, `B43`, `B65`, `B66`), abgestimmt auf `V2__stupo_seed.sql` (`projekt-backend`) und `modules.component.ts` (`projekt-frontend`).
+
+Zusätzlich steht über `MODULE_MAP` ein direkter Code-Index (`{ B11: {...}, ... }`) für spätere Demos (`US-70`, `US-71`) bereit.
+
+### Struktur eines Modulobjekts
+
+```js
+{
+  code: 'B34',
+  name: 'Softwareentwicklungsprojekt',
+  semester: 3,                 // Fachsemester (1–6)
+  type: 'P',                   // 'P' (Pflicht) oder 'WP' (Wahlpflicht)
+  area: 'Fachstudium (FACH)',  // Bereich laut StuPO
+  lp: 10,                      // Leistungspunkte
+  swsV: 0,                     // Semesterwochenstunden Vorlesung
+  swsU: 6,                     // Semesterwochenstunden Übung
+  term: 'WS',                  // Turnus: 'WS', 'SS' oder 'BEIDE'
+  level: '1b',                 // Niveaustufe ('1a', '1b' oder null)
+  graded: true,                // Benotet (true/false)
+  countsForFinalGrade: true,   // Zählt für Gesamtnote (true/false)
+  prerequisites: [
+    { kind: 'NOTWENDIG', moduleCode: 'B11', moduleName: 'Programmierung 1' },
+    { kind: 'EMPFOHLEN', moduleCode: 'B21', moduleName: 'Programmierung 2' },
+  ],
+}
+```
+
+### Struktur einer Voraussetzung (`prerequisites`)
+
+Jeder Eintrag in `prerequisites` unterstützt – analog zu `PrerequisiteDto` in `projekt-frontend` – folgende Felder:
+
+- `kind`: `'NOTWENDIG'` oder `'EMPFOHLEN'`
+- `moduleCode` & `moduleName` (optional): Verweis auf ein konkretes Voraussetzungsmodul
+- `minLp` & `toleranceLp` (optional): Mindest-LP-Regel (z. B. `60 LP` für `B43`, `151 LP` mit `10 LP` Toleranz für `B66`)
+- `note` (optional): ergänzender StuPO-/RStPO-Hinweis
+
+Hilfsfunktionen:
+- `formatSws(mod, detailed)`: liefert kompakt `V/Ü` für die Tabellenzeile oder ausführlich `Gesamt (xV + yÜ)` bzw. `0` für die Detailansicht.
+- `formatPrerequisite(prereq)`: formatiert Modul- oder LP-Voraussetzungen einheitlich als Klartext.
+
+---
+
+## 4. Wiederverwendbare Modulkatalog-Komponente (`mountModulesCatalog`)
+
+Die Funktion `mountModulesCatalog(config)` in `script.js` kapselt Filterung, Live-Trefferanzeige, Leerzustand und aufklappbare Detailansicht vollständig über Element-IDs, sodass sowohl **Tab 1 (`#panel-katalog`)** als auch das **Hero-Mockup (`US-66`)** dieselbe Logik nutzen können.
+
+### Konfigurationsparameter
+
+```js
+mountModulesCatalog({
+  semId: 'demo-cat-semester',             // <select> für Fachsemester
+  typeId: 'demo-cat-type',                // <select> für Modulart (P / WP)
+  termId: 'demo-cat-term',                // <select> für Turnus (WS / SS)
+  resetId: 'demo-cat-reset',              // Optional: Button "Filter zurücksetzen"
+  countId: 'demo-catalog-count',          // Optional: Live-Badge ("X von 12 Modulen")
+  tableWrapId: 'demo-catalog-table-wrap', // Optional: Tabellen-Wrapper (wird bei 0 Treffern ausgeblendet)
+  tableBodyId: 'demo-catalog-table-body', // <tbody> für Modul- und Detailzeilen
+  emptyHintId: 'demo-catalog-empty',      // Optional: Meldung bei 0 Treffern
+  initialSelectedCode: 'B34',             // Optional: initial aufgeklapptes Modul (oder null)
+});
+```
+
+### Sicherheit, Interaktion & Barrierefreiheit
+
+- **Kein `innerHTML`:** Alle Tabellenzeilen, Badges, Metadaten-Karten und Voraussetzungslisten werden ausschließlich über `document.createElement` und `textContent` (`createEl`) aufgebaut.
+- **Filter & Reset:** Die drei Filter sind beliebig kombinierbar; eine Filteränderung oder ein Reset schließt eine aktuell geöffnete Detailansicht. Der Reset-Button ist automatisch deaktiviert (`disabled`), solange kein Filter aktiv ist.
+- **Empty State:** Liefern die Filter keine Treffer, wird `#demo-catalog-table-wrap` über `hidden` ausgeblendet und stattdessen `#demo-catalog-empty` angezeigt.
+- **Tastaturbedienbare Zeilen:** Jede Modulzeile trägt `tabIndex = 0`, `role="button"`, `aria-expanded` und reagiert auf Klick sowie `Enter` und `Space`. Beim Zuklappen per Tastatur oder `✕`-Button wird der Fokus zurück auf die zugehörige Modulzeile gesetzt.
