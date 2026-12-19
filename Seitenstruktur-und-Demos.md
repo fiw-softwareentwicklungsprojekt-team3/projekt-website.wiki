@@ -23,7 +23,7 @@ Die Website folgt einem klaren One-Page-Aufbau ohne Build-Schritt und ohne exter
 Im Abschnitt `#einblicke` (*„Ansichten des HTW Studyplanners“*) stehen vier umschaltbare Tabs nach dem WAI-ARIA Tabs Pattern zur Verfügung:
 
 1. **Modulkatalog** (`#tab-katalog` → `#panel-katalog`, aktiv in `US-69`)
-2. **Mein Studienplan** (`#tab-plan` → `#panel-plan`, Platzhalter für `US-70`)
+2. **Mein Studienplan** (`#tab-plan` → `#panel-plan`, interaktive Live-Regelprüfung in `US-70`)
 3. **Meine Leistungen** (`#tab-fortschritt` → `#panel-fortschritt`, Platzhalter für `US-70`)
 4. **Lehrenden-Dashboard** (`#tab-statistik` → `#panel-statistik`, Platzhalter für `US-71`)
 
@@ -111,6 +111,30 @@ mountModulesCatalog({
 - **Filter & Reset:** Die drei Filter sind beliebig kombinierbar; eine Filteränderung oder ein Reset schließt eine aktuell geöffnete Detailansicht. Der Reset-Button ist automatisch deaktiviert (`disabled`), solange kein Filter aktiv ist.
 - **Empty State:** Liefern die Filter keine Treffer, wird `#demo-catalog-table-wrap` über `hidden` ausgeblendet und stattdessen `#demo-catalog-empty` angezeigt.
 - **Tastaturbedienbare Zeilen:** Jede Modulzeile trägt `tabIndex = 0`, `role="button"`, `aria-expanded` und reagiert auf Klick sowie `Enter` und `Space`. Beim Zuklappen per Tastatur oder `✕`-Button wird der Fokus zurück auf die zugehörige Modulzeile gesetzt.
+
+---
+
+## 4b. Interaktive Studienplan-Demo (`mountStudyPlanDemo`, `US-70`)
+
+Die Funktion `mountStudyPlanDemo()` in `script.js` setzt Tab 2 (**Mein Studienplan**, `#panel-plan`) um und orientiert sich in Aufbau und Statusfarben an `plan.component.ts` und `plan-entry.component.ts` aus `projekt-frontend`.
+
+### Simulierte StuPO- und RStPO-Regeln (clientseitig)
+
+Als lokaler Ausgangszustand sind die vier Basismodule `B11`, `B13`, `B21` und `B24` (**21 LP**) bereits als bestanden hinterlegt. Nach jeder Benutzeraktion (Verschieben per Dropdown, *„+ Modul hinzufügen“*, Bestanden-Toggle, Entfernen nach Bestätigung oder *„Zurücksetzen“*) werden Summen und Regelverstöße vollständig neu berechnet:
+
+| Regel / Zustand | Schweregrad / Darstellung | Auslöser in der Demo |
+| --- | --- | --- |
+| Semester-Überlast | Orange Hervorhebung (`.ueberlast`) + Warnbanner | Summe der eingeplanten LP in einer Spalte (`WS 2027` oder `SS 2028`) liegt über `30 LP` |
+| Notwendige Voraussetzungen & RStPO | `FEHLER` (roter Rand `.plan-eintrag--fehler`) | Fehlende `NOTWENDIG`-Module, unterschrittene Mindest-LP (z. B. `B43`: `60 LP`, `B65`: `177 LP` nach StuPO § 13) oder nicht alle Sem.-1–3-Module bestanden (`B65`, RStPO § 25 Abs. 1 Satz 4) |
+| Turnus-Abweichung | `WARNUNG` (orange) | Modul-Turnus (`WS` / `SS`) passt nicht zur Semesterart der Spalte (`WS 2027` vs. `SS 2028`) |
+| Empfohlene Voraussetzungen | `HINWEIS` (blau) | Eine `EMPFOHLEN`-Voraussetzung aus `MODULES` ist noch nicht bestanden (z. B. `B23` bei `B32`) |
+| Bestandenes Modul | Grüner Rand (`.plan-eintrag--bestanden`) + Badge `✓ bestanden` | Per Button *„Als bestanden“* umgeschaltet (sofern kein `FEHLER` vorliegt, sonst roter Fehler-Rand) |
+
+### Bewusste Abgrenzung zum echten Backend-`PlanService`
+
+- **Keine Backend-Synchronisation:** Alle Berechnungen laufen rein lokal im Browser auf Basis der 12 Demo-Module aus `MODULES` (ohne API-Aufrufe an `/api/plan` oder `/api/results` und ohne Datenbank-Persistenz).
+- **Verschieben per Dropdown statt Drag-and-Drop:** Statt Angular CDK Drag-and-Drop wird das Verschieben zwischen `WS 2027` und `SS 2028` bewusst über ein `<select>`-Dropdown abgebildet; dabei bleiben auch turnusfremde Zielsemester wählbar, damit Besucher die `WARNUNG` live auslösen können.
+- **Sicheres DOM & Barrierefreiheit:** Re-Rendering ohne `innerHTML` über `createEl` und `replaceChildren()`, `aria-live="polite"` auf `#demo-plan-columns` sowie inline Lösch-Bestätigung mit `role="alertdialog"`.
 
 ---
 
